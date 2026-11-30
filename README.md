@@ -209,6 +209,14 @@ Swagger UI에서 현재 Backend API의 요청·응답을 확인할 수 있습니
 
 Backend 테스트는 로컬 PostgreSQL에 접속합니다. 먼저 PostgreSQL 컨테이너를 실행하고 테스트 프로세스의 `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` 값이 해당 데이터베이스와 일치하는지 확인합니다. CI에서 사용하는 기본 접속값은 `localhost:5432`, 사용자 `postgres`, 데이터베이스 `ai_health`입니다.
 
+Docker Compose는 저장소 루트의 `.env`를 읽지만, Backend를 직접 실행하거나 테스트할 때는 현재 작업 폴더인 `apps/backend`의 `.env`를 읽습니다. 로컬 테스트에서 Compose와 같은 DB 계정을 사용하려면 저장소 루트에서 아래 명령으로 환경 파일을 복사합니다. 이미 `apps/backend/.env`가 있다면 덮어쓰지 말고 두 파일의 DB 설정이 같은지 확인하세요. 두 `.env` 파일은 Git에 올리지 않습니다.
+
+```powershell
+Copy-Item ".env" "apps/backend/.env"
+```
+
+macOS·Linux에서는 `cp .env apps/backend/.env`를 사용합니다. 이후 루트 `.env`의 DB 계정을 바꾸면 `apps/backend/.env`에도 같은 값을 반영해야 합니다.
+
 저장소 루트에서 Bash를 사용할 수 있는 환경(macOS·Linux·Git Bash·WSL)에서는:
 
 ```bash
@@ -231,14 +239,17 @@ Set-Location "apps/ai"
 uv run python -m pytest
 uv run ruff check .
 uv run ruff format . --check
+Set-Location "../.."
 ```
 
-Frontend 검사는 `apps/frontend`에서 실행합니다.
+저장소 루트로 돌아온 뒤 Frontend 검사는 `apps/frontend`에서 실행합니다.
 
 ```powershell
+Set-Location "apps/frontend"
 npm.cmd exec -- tsc --noEmit -p tsconfig.json
 npm.cmd run lint
 npm.cmd run build
+Set-Location "../.."
 ```
 
 저장소의 GitHub Actions는 변경된 앱에 따라 검사합니다. Backend와 AI는 Ruff 검사·포맷 확인을 하고, Backend는 PostgreSQL을 사용하는 Pytest를 실행합니다. Frontend는 ESLint와 Prettier 검사를 실행합니다.
@@ -248,7 +259,7 @@ npm.cmd run build
 ## 현재 제공 범위와 예시 화면
 
 - `apps/ai`에는 SAS7BDAT·CSV·Excel·Parquet 파일을 읽는 `DataLoader`와 KNHANES 전처리 보조 코드가 있습니다. 원시 데이터는 직접 준비해야 하며 `apps/ai/data/`는 Git 추적 대상이 아닙니다. 사용할 조사 연도와 변수는 데이터 및 이용지침에 따라 결정합니다.
-- `apps/ai/main.py`의 Docker 실행 명령은 현재 `echo` 예시입니다. 실제 AI 모델을 로드하거나 추론하지 않으므로 `ai-worker`가 종료 후 재시작되는 상태는 완성된 Worker가 동작한다는 뜻이 아닙니다.
+- `apps/ai/Dockerfile`의 실행 명령(`CMD`)은 현재 `echo` 예시입니다. 실제 AI 모델을 로드하거나 추론하지 않으므로 `ai-worker`가 종료 후 재시작되는 상태는 완성된 Worker가 동작한다는 뜻이 아닙니다.
 - AI 위험도 분석·리포트·챌린지 화면에는 UI 설명을 위한 예시 데이터와 동작이 있습니다. 이 브랜치의 Backend에는 해당 화면을 위한 질병 예측·LLM 추천 API가 없으므로, 화면에 표시되는 예측값이나 챌린지를 실제 분석 결과로 해석하지 마세요.
 - 로컬 개발용 설정은 PostgreSQL을 사용하지만, `docker-compose.prod.yml`과 배포 스크립트에는 현재 프로젝트 구조와 맞지 않는 이전 경로·DB 구성이 남아 있습니다. **이 브랜치의 배포 설정은 운영 환경에서 사용하기 전에 별도 수정과 검증이 필요합니다.**
 
