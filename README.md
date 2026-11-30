@@ -1,177 +1,255 @@
 # AI Healthcare Project Template
 
-이 프로젝트는 AI 모델 추론(Inference) 워커와 FastAPI API 서버를 통합한 서비스 템플릿입니다.
-현대적인 Python 패키지 관리 도구인 `uv`와 컨테이너화 도구인 `Docker`를 활용하여 일관된 개발 및 배포 환경을 제공합니다.
+건강 정보 관리 서비스를 만들기 위한 프로젝트 템플릿입니다. 저장소는 React 프론트엔드, FastAPI 백엔드, AI 데이터 처리용 Python 모듈로 구성되어 있습니다.
+
+이 브랜치에는 프로필·월간 설문·혈당 기록·연간 건강검진 등 기본 API와 화면 템플릿이 있습니다. **AI 모델 학습과 실제 위험도 추론 API, LLM 챌린지 추천까지 완성된 상태는 아닙니다.** 화면이나 Worker의 현재 제공 범위는 아래 [예시 화면과 구현 범위](#현재-제공-범위와-예시-화면)를 확인하세요.
 
 ---
 
-## 🚀 주요 특징
+## 기술 스택
 
-- **FastAPI Framework**: 고성능 비동기 API 서버 구현.
-- **AI Worker**: 모델 추론 및 학습 작업을 API 서버와 분리하여 처리.
-- **UV Package Manager**: 매우 빠른 의존성 설치 및 가상환경 관리.
-- **Tortoise ORM**: 비동기 방식의 데이터베이스 모델링 및 쿼리 관리.
-- **Docker-Compose**: MySQL, Redis, Nginx를 포함한 전체 서비스 스택을 한 번에 실행.
-- **CI/CD Scripts**: 코드 포맷팅(Ruff), 타입 체크(Mypy), 테스트(Pytest)를 위한 자동화 스크립트 제공.
+- **Backend:** Python 3.13 이상, `uv`, FastAPI, Pydantic, Tortoise ORM, Aerich
+- **Database:** PostgreSQL 17
+- **Cache·메시지 시스템:** Redis
+- **Frontend:** React, TypeScript, Vite, npm
+- **실행 환경:** Docker Compose, Nginx
+- **품질 검사:** Backend·AI의 Ruff, Backend의 Pytest, Frontend의 ESLint·Prettier
 
 ---
 
-## 📂 프로젝트 구조
+## 프로젝트 구조
 
 ```text
 .
-├── ai_worker/          # AI 모델 추론 및 학습 관련 코드 (Worker)
-│   ├── core/           # 워커 설정 및 로거
-│   ├── models/         # AI 모델 파일 보관 (PyTorch 등)
-│   ├── tasks/          # 실제 처리할 작업 정의
-│   └── main.py         # 워커 진입점
-├── app/                # FastAPI 서버 코드
-│   ├── apis/           # API 라우터 (v1 버전 관리)
-│   ├── core/           # 서버 설정 (pydantic-settings), DB 설정, JWT, Validator 등 핵심 기능
-│   ├── dtos/           # 데이터 전송 객체 (Pydantic models)
-│   ├── models/         # DB 테이블 정의
-│   ├── services/       # 비즈니스 로직
-│   └── main.py         # FastAPI 애플리케이션 진입점
-├── envs/               # 환경 변수 설정 파일 (.env)
-├── infra/              # 인프라 설정 관련 디렉터리
-│   ├── docker/         # Docker Compose 설정 (운영용)
-│   └── nginx/          # Nginx 설정 파일 (리버스 프록시)
-├── scripts/            # 배포 및 CI용 쉘 스크립트
-├── docker-compose.yml  # 로컬 개발용 서비스 실행 설정
-└── pyproject.toml      # uv 기반 의존성 관리 설정
+├── apps/
+│   ├── ai/                         # 데이터 로딩·KNHANES 전처리 보조 코드와 Worker 진입점
+│   │   ├── core/
+│   │   ├── schemas/
+│   │   ├── tasks/
+│   │   ├── data/                   # 직접 준비하는 데이터; Git에 포함되지 않음
+│   │   ├── main.py                 # 현재는 예시 Worker 진입점
+│   │   ├── pyproject.toml
+│   │   └── uv.lock
+│   ├── backend/                    # FastAPI 애플리케이션
+│   │   ├── app/
+│   │   │   ├── apis/v1/            # API 라우터
+│   │   │   ├── core/               # 설정, DB·Redis 연결, 예외 처리
+│   │   │   ├── dependencies/
+│   │   │   ├── models/             # Tortoise ORM 모델
+│   │   │   ├── repositories/
+│   │   │   ├── schemas/            # Pydantic 요청·응답 스키마
+│   │   │   └── services/
+│   │   ├── migrations/             # Aerich 데이터베이스 마이그레이션
+│   │   ├── templates/              # 이메일 템플릿
+│   │   ├── tests/
+│   │   ├── main.py
+│   │   ├── pyproject.toml
+│   │   └── uv.lock
+│   └── frontend/                   # React + TypeScript + Vite
+│       ├── src/pages/
+│       ├── src/shared/api/
+│       ├── src/shared/components/
+│       ├── package.json
+│       └── package-lock.json
+├── docs/api_spec/                  # 기본 API 명세
+├── envs/                           # 로컬·배포 환경변수 예시
+├── infra/nginx/                    # 로컬 Nginx 설정과 Dockerfile
+├── scripts/ci/                     # Bash 기반 품질 검사 스크립트
+├── docker-compose.yml              # 로컬 개발용 PostgreSQL·Redis·Backend·Worker·Nginx
+└── docker-compose.prod.yml         # 배포 참고 파일; 현재 브랜치에서는 사용 전 별도 점검 필요
 ```
+
+Python 프로젝트 설정은 저장소 루트가 아니라 `apps/backend`와 `apps/ai`에 각각 있습니다. 루트에서 `uv sync`를 실행하지 말고 각 앱 디렉터리에서 실행합니다.
 
 ---
 
-## ⚙️ 사전 준비 사항
+## 사전 준비
 
-- **Python**: 3.13 이상 (로컬 개발 환경용)
-- **UV**: Python 패키지 매니저 ([설치 가이드](https://github.com/astral-sh/uv))
-- **Docker & Docker-Compose**: 전체 서비스 실행용
-
----
-
-## 🛠️ 설치 및 설정
-
-### 1. 가상환경 구축 및 의존성 설치
-
-`uv`를 사용하여 프로젝트에 필요한 패키지를 설치합니다.
-
-```bash
-# 의존성 설치 (가상환경 자동 생성)
-uv sync
-
-# 특정 그룹의 의존성만 설치하려는 경우
-uv sync --group app  # API 서버용
-uv sync --group ai   # AI 워커용
-```
-
-### 2. 환경 변수 설정
-
-`envs/` 디렉토리에 있는 예시 파일을 복사하여 `.env` 파일을 생성합니다.
-- 로컬용
-    ```bash
-    cp envs/example.local.env envs/.local.env
-    ```
-- 배포용
-    ```bash
-    cp envs/example.prod.env envs/.prod.env
-    ```
-
-생성된 `env` 파일 내의 환경변수들은 프로젝트 상황에 맞게 수정하세요.
+- **Git**: 저장소 내려받기
+- **Python 3.13 이상**
+- **uv**: [공식 설치 안내](https://docs.astral.sh/uv/getting-started/installation/)
+- **Node.js와 npm**: CI에서 사용하는 Node.js 22 권장
+- **Docker Desktop과 Docker Compose**: 전체 Backend 개발 환경 실행
 
 ---
 
-## 🏃 실행 방법
+## 설치 및 로컬 환경 설정
 
-### 1. 로컬 및 개발 환경
+모든 명령은 저장소 루트에서 시작합니다.
 
-#### Docker Compose로 전체 스택 실행
+### 1. Backend와 AI Python 의존성 설치
 
-모든 서비스(API, Worker, DB, Redis, Nginx)를 한 번에 실행합니다.
+`--frozen`은 각 `uv.lock`에 기록된 패키지 버전을 사용합니다.
 
-```bash
-docker-compose up -d --build
+```powershell
+Set-Location "apps/backend"
+uv sync --frozen
+
+Set-Location "../ai"
+uv sync --frozen
+
+Set-Location "../.."
 ```
 
-실행 후 다음 주소로 접속 가능합니다:
-- **API 서버**: [http://localhost/api/docs](http://localhost/api/docs) (Swagger UI)
-- **Nginx**: 80 포트를 통해 API 서버로 요청을 전달합니다.
+macOS·Linux에서도 각 앱 디렉터리에서 `uv sync --frozen`을 실행하면 됩니다.
 
-#### 로컬에서 개별 실행 (개발용)
+### 2. Frontend 의존성 설치
 
-**FastAPI 서버 실행:**
-```bash
-uv run uvicorn app.main:app --reload
-# or
-docker compose up -d --build app
+```powershell
+Set-Location "apps/frontend"
+npm.cmd ci
+Set-Location "../.."
 ```
 
-**AI Worker 실행:**
-```bash
-uv run python -m ai_worker.main
-# or
-docker compose up -d --build ai_worker
+macOS·Linux 또는 Windows 명령 프롬프트에서는 `npm ci`를 사용합니다. Windows PowerShell에서 `npm` 스크립트 실행이 정책에 막히면 `npm.cmd`로 실행할 수 있습니다.
+
+### 3. 환경 파일 만들기
+
+Docker Compose와 Vite는 저장소 루트의 `.env`를 읽습니다. 아래 복사는 처음 한 번만 하세요. 이미 `.env`가 있다면 덮어쓰지 말고 기존 설정을 사용합니다.
+
+**Windows PowerShell**
+
+```powershell
+Copy-Item "envs/example.local.env" "envs/.local.env"
+Copy-Item "envs/.local.env" ".env"
 ```
 
-### 2. EC2 배포 환경 (Production)
+PowerShell에서 두 번째 파일은 심볼릭 링크가 아니라 복사본입니다. 로컬에서 실제로 읽는 파일은 루트의 `.env`이므로 설정을 바꿀 때는 `.env`를 수정하세요.
 
-제공된 쉘 스크립트를 사용하여 AWS EC2 환경에 이미지를 빌드, 푸시 및 배포할 수 있습니다.
-
-#### 사전 준비
-- EC2 인스턴스 (Ubuntu 권장)
-- SSH 키 페어 (`~/.ssh/` 경로에 위치)
-- 도커 허브(Docker Hub) 계정 및 Personal Access Token
-- 배포용 환경 변수 설정 (`envs/.prod.env`)
-- 도메인 구매 (Gabia, GoDaddy, AWS Route53 등)
-
-#### 자동 배포 스크립트 실행
-`scripts/deployment.sh`는 도커 이미지 빌드, 레포지토리 푸시, EC2 접속 및 컨테이너 실행 과정을 자동화합니다.
+**macOS·Linux**
 
 ```bash
-chmod +x scripts/deployment.sh
-./scripts/deployment.sh
+cp envs/example.local.env envs/.local.env
+ln -s envs/.local.env .env
 ```
-스크립트 실행 시 다음 정보를 입력해야 합니다:
-1. 도커 허브 계정 정보 (Username, PAT)
-2. 이미지를 업로드할 레포지토리 이름
-3. 배포할 서비스 선택 (FastAPI, AI-Worker) 및 버전(Tag)
-4. SSH 키 파일명 및 EC2 IP 주소
-5. https 사용여부
-   - 5-1. https인 경우 도메인 추가 입력
 
-#### SSL(HTTPS) 설정 (Certbot)
-도메인을 연결하고 HTTPS를 적용하려면 `scripts/certbot.sh`를 사용합니다.
+### 4. 로컬 환경변수 확인
 
-```bash
-chmod +x scripts/certbot.sh
-./scripts/certbot.sh
-```
-1. 도메인 주소 및 이메일 입력
-2. SSH 키 파일명 및 EC2 IP 주소 입력
-3. Let's Encrypt를 통한 인증서 발급 및 Nginx 설정 자동 갱신 적용
+루트 `.env`에서 다음 항목을 확인합니다.
+
+| 변수 | 설정 기준 |
+|---|---|
+| `DB_USER`, `DB_PASSWORD`, `DB_NAME` | 로컬 PostgreSQL 접속 계정입니다. 예시 파일 값을 그대로 쓰거나 원하는 값으로 바꿉니다. PostgreSQL 데이터 볼륨을 이미 만든 뒤 계정 정보를 바꾸면 기존 데이터베이스 계정은 자동 변경되지 않습니다. |
+| `DB_PORT`, `DB_EXPOSE_PORT` | 컨테이너 내부 DB 포트는 `5432`, 호스트에서 접속할 포트는 `DB_EXPOSE_PORT`입니다. 기본 포트가 다른 프로그램에 사용 중이면 호스트 노출 포트를 바꿉니다. |
+| `DB_HOST`, `REDIS_HOST` | 로컬에서 Backend를 직접 실행할 때는 `localhost`를 사용합니다. Docker Compose는 컨테이너 내부 연결 주소를 서비스 이름(`postgres`, `redis`)으로 지정합니다. |
+| `REDIS_PASSWORD` | 로컬 Redis 컨테이너의 비밀번호입니다. Compose가 이 값으로 Redis를 실행하고 Backend·Worker 연결 주소를 설정합니다. |
+| `SECRET_KEY` | 로컬 개발용 값은 예시입니다. 개인 환경에서 사용할 값으로 바꾸고 실제 비밀값을 Git에 올리지 않습니다. |
+| `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` | 회원가입 이메일 인증을 실제로 테스트할 때 본인의 SMTP 계정 정보로 바꿉니다. 예시값으로는 메일이 발송되지 않습니다. |
+| `CORS_ALLOW_ORIGINS` | 프론트엔드 주소 목록입니다. 기본값에는 `http://localhost:5173`이 포함되어 있습니다. |
+| `VITE_BACKEND_URL` | 기본값 `http://localhost`는 Nginx를 거쳐 Backend로 요청합니다. Nginx 없이 FastAPI에 직접 요청할 때는 `http://localhost:8000`을 사용합니다. |
+| `DOCKER_USER`, `DOCKER_REPOSITORY`, `APP_VERSION`, `AI_WORKER_VERSION` | Compose 이미지 이름과 태그를 구성합니다. 로컬에서 이미지를 빌드하는 것만으로 Docker Hub에 업로드되지는 않습니다. |
 
 ---
 
-## 🧪 테스트 및 품질 관리
+## 로컬 서비스 실행
 
-제공된 스크립트를 사용하여 코드의 품질을 검증할 수 있습니다.
+Docker Desktop이 실행 중이고 Engine이 준비된 상태에서 저장소 루트에서 실행합니다.
+
+```powershell
+Set-Location "C:\path\to\AI_Healthcare_Final_Guide_template"
+docker compose up --build -d
+docker compose ps -a
+```
+
+실제 프로젝트 폴더 경로에 맞게 `Set-Location` 경로를 바꾸세요. `docker compose up --build -d`는 PostgreSQL, Redis, FastAPI, AI Worker, Nginx 이미지를 빌드하고 컨테이너를 백그라운드에서 시작합니다. Backend 컨테이너는 먼저 Aerich 마이그레이션을 적용한 뒤 FastAPI를 실행합니다.
+
+상태와 로그 확인:
+
+```powershell
+docker compose ps -a
+docker compose logs --tail 100 fastapi
+docker compose logs --tail 100 postgres redis
+```
+
+컨테이너를 중지할 때는 저장소 루트에서 실행합니다.
+
+```powershell
+docker compose down
+```
+
+이 명령은 PostgreSQL 데이터 볼륨을 삭제하지 않습니다.
+
+### 접속 주소
+
+- **Swagger UI (Nginx 경유):** [http://localhost/api/docs](http://localhost/api/docs)
+- **Swagger UI (FastAPI 직접 접속):** [http://localhost:8000/api/docs](http://localhost:8000/api/docs)
+- **Frontend 개발 서버:** [http://localhost:5173](http://localhost:5173)
+
+Nginx는 `/api/` 요청을 FastAPI의 8000 포트로 전달합니다. 현재 Nginx 설정은 정적 Frontend 페이지를 제공하지 않으므로 Frontend는 아래 절차처럼 별도로 실행합니다.
+
+---
+
+## Frontend 실행
+
+Backend 서비스가 실행 중인 상태에서 새 터미널을 열고:
+
+```powershell
+Set-Location "C:\path\to\AI_Healthcare_Final_Guide_template\apps\frontend"
+npm.cmd run dev
+```
+
+실제 프로젝트 경로에 맞게 경로를 바꾸세요. macOS·Linux에서는 `npm run dev`를 사용합니다. 루트 `.env`의 `VITE_BACKEND_URL` 기본값은 Nginx 주소인 `http://localhost`입니다. 환경변수를 수정했다면 Vite 개발 서버를 다시 시작합니다.
+
+---
+
+## API 및 테스트
+
+Swagger UI에서 현재 Backend API의 요청·응답을 확인할 수 있습니다. 기본 API 라우터는 다음 영역을 제공합니다.
+
+- 인증: `/api/v1/auth`
+- 사용자 정보: `/api/v1/users`
+- 건강 프로필: `/api/v1/health-profiles`
+- 월간 건강 설문: `/api/v1/health-surveys`
+- 혈당 기록: `/api/v1/blood-sugar-measurements`
+- 연간 건강검진: `/api/v1/annual-health-screenings`
+
+세부 요청·응답 형식은 [`docs/api_spec/`](docs/api_spec/)의 명세를 참고하세요.
+
+### Backend 테스트
+
+Backend 테스트는 로컬 PostgreSQL에 접속합니다. 먼저 PostgreSQL 컨테이너를 실행하고 테스트 프로세스의 `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` 값이 해당 데이터베이스와 일치하는지 확인합니다. CI에서 사용하는 기본 접속값은 `localhost:5432`, 사용자 `postgres`, 데이터베이스 `ai_health`입니다.
+
+저장소 루트에서 Bash를 사용할 수 있는 환경(macOS·Linux·Git Bash·WSL)에서는:
 
 ```bash
-# 테스트 실행
 ./scripts/ci/run_test.sh
-
-# 코드 포맷팅 확인 (Ruff)
-./scripts/ci/code_fommatting.sh
-
-# 정적 타입 검사 (Mypy)
-./scripts/ci/check_mypy.sh
 ```
+
+Windows PowerShell에서 시간대 데이터 오류가 발생한다면 `apps/backend` 디렉터리에서 `tzdata`를 해당 실행에만 추가해 테스트할 수 있습니다. 이때 DB 접속 환경변수는 먼저 현재 로컬 PostgreSQL 값으로 설정합니다.
+
+```powershell
+Set-Location "C:\path\to\AI_Healthcare_Final_Guide_template\apps\backend"
+uv run --with tzdata python -m pytest -x -vv --tb=short
+```
+
+### AI와 Frontend 품질 검사
+
+각 Python 앱은 해당 앱 디렉터리에서 실행합니다.
+
+```powershell
+Set-Location "apps/ai"
+uv run python -m pytest
+uv run ruff check .
+uv run ruff format . --check
+```
+
+Frontend 검사는 `apps/frontend`에서 실행합니다.
+
+```powershell
+npm.cmd exec -- tsc --noEmit -p tsconfig.json
+npm.cmd run lint
+npm.cmd run build
+```
+
+저장소의 GitHub Actions는 변경된 앱에 따라 검사합니다. Backend와 AI는 Ruff 검사·포맷 확인을 하고, Backend는 PostgreSQL을 사용하는 Pytest를 실행합니다. Frontend는 ESLint와 Prettier 검사를 실행합니다.
 
 ---
 
-## 📝 개발 가이드
+## 현재 제공 범위와 예시 화면
 
-- **API 추가**: `app/apis/v1/` 아래에 새로운 라우터 파일을 생성하고 `app/apis/v1/__init__.py`에 등록하세요.
-- **DB 모델 추가**: `app/models/`에 Tortoise 모델을 정의하고 `app/db/databases.py`의 `MODELS` 리스트에 추가하세요.
-- **AI 로직 추가**: `ai_worker/tasks/`에 새로운 처리 로직을 작성하고 `ai_worker/main.py`에서 호출하도록 구성하세요.
+- `apps/ai`에는 SAS7BDAT·CSV·Excel·Parquet 파일을 읽는 `DataLoader`와 KNHANES 전처리 보조 코드가 있습니다. 원시 데이터는 직접 준비해야 하며 `apps/ai/data/`는 Git 추적 대상이 아닙니다. 사용할 조사 연도와 변수는 데이터 및 이용지침에 따라 결정합니다.
+- `apps/ai/main.py`의 Docker 실행 명령은 현재 `echo` 예시입니다. 실제 AI 모델을 로드하거나 추론하지 않으므로 `ai-worker`가 종료 후 재시작되는 상태는 완성된 Worker가 동작한다는 뜻이 아닙니다.
+- AI 위험도 분석·리포트·챌린지 화면에는 UI 설명을 위한 예시 데이터와 동작이 있습니다. 이 브랜치의 Backend에는 해당 화면을 위한 질병 예측·LLM 추천 API가 없으므로, 화면에 표시되는 예측값이나 챌린지를 실제 분석 결과로 해석하지 마세요.
+- 로컬 개발용 설정은 PostgreSQL을 사용하지만, `docker-compose.prod.yml`과 배포 스크립트에는 현재 프로젝트 구조와 맞지 않는 이전 경로·DB 구성이 남아 있습니다. **이 브랜치의 배포 설정은 운영 환경에서 사용하기 전에 별도 수정과 검증이 필요합니다.**
+
+이 템플릿은 기본 API와 화면 구조를 바탕으로 프로젝트별 기능을 추가할 수 있도록 제공됩니다. 데이터셋, 모델, 서비스 요구사항에 맞는 학습·추론·LLM 기능은 별도로 구현해야 합니다.
