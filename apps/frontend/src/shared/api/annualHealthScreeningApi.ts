@@ -124,10 +124,8 @@ export function getAnnualHealthScreeningDetail(
 }
 
 /** POST /api/v1/annual-health-screenings */
-export function createAnnualHealthScreening(
-  body: CreateAnnualHealthScreeningBody
-): Promise<AnnualHealthScreening> {
-  return request<AnnualHealthScreening>(BASE, {
+export function createAnnualHealthScreening(body: CreateAnnualHealthScreeningBody): Promise<void> {
+  return request<void>(BASE, {
     method: "POST",
     body: JSON.stringify(body),
   });
