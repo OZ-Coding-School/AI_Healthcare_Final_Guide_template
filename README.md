@@ -236,11 +236,12 @@ uv run --with tzdata python -m pytest -x -vv --tb=short
 
 ```powershell
 Set-Location "apps/ai"
-uv run python -m pytest
 uv run ruff check .
 uv run ruff format . --check
 Set-Location "../.."
 ```
+
+현재 `review/main-template-hardening` 브랜치에는 `apps/ai/tests`의 테스트 원본 파일이 포함되어 있지 않습니다. 따라서 AI 모듈은 위 정적 검사만 실행하며, AI 테스트 명령은 제공하지 않습니다.
 
 저장소 루트로 돌아온 뒤 Frontend 검사는 `apps/frontend`에서 실행합니다.
 
