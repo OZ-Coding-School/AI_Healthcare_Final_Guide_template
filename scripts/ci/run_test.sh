@@ -10,8 +10,9 @@ cd "$(dirname "$0")/../../apps/backend"
 echo "${COLOR_BLUE}Find Tests${COLOR_NC}"
 
 HAS_TESTS=false
-DB_HOST=localhost
-REDIS_HOST=localhost
+export DB_HOST=localhost
+export REDIS_HOST=localhost
+export PGDATABASE="${PGDATABASE:-postgres}"
 
 if [ -d "./tests" ] && find ./tests -name 'test_*.py' -print -quit | read ; then
   HAS_TESTS=true
