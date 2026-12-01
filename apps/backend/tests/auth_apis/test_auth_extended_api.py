@@ -56,7 +56,7 @@ class TestAuthExtendedAPI(TestCase):
 
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post(
-                "/api/v1/auth/signup/verify-email", json={"email": self.email, "code": "wrong"}
+                "/api/v1/auth/signup/verify-email", json={"email": self.email, "code": "654321"}
             )
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
