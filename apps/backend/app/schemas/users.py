@@ -33,11 +33,11 @@ class UserWithdrawRequest(BaseModel):
 
 
 class SendVerificationMailRequest(BaseModel):
-    email: Annotated[EmailStr, Field(str, max_length=40)]
+    email: Annotated[EmailStr, Field(max_length=40)]
 
 
 class VerifyMailRequest(SendVerificationMailRequest):
-    code: Annotated[str, Field(str, max_length=6)]
+    code: Annotated[str, Field(min_length=6, max_length=6, pattern=r"^\d{6}$")]
 
 
 class UserInfoResponse(BaseSerializerModel):
