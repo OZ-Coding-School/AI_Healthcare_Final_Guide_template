@@ -209,6 +209,8 @@ Swagger UI에서 현재 Backend API의 요청·응답을 확인할 수 있습니
 
 Backend 테스트는 로컬 PostgreSQL에 접속합니다. 먼저 PostgreSQL 컨테이너를 실행하고 테스트 프로세스의 `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` 값이 해당 데이터베이스와 일치하는지 확인합니다. CI에서 사용하는 기본 접속값은 `localhost:5432`, 사용자 `postgres`, 데이터베이스 `ai_health`입니다.
 
+테스트는 실제 개발 DB와 분리된 `test` 데이터베이스를 생성해 사용합니다. 테스트 DB를 만들 때 연결할 PostgreSQL 기본 DB는 `postgres`로 지정합니다. Bash 테스트 스크립트는 호스트 접속 주소와 `PGDATABASE=postgres`를 설정합니다. Windows PowerShell에서 직접 실행할 때는 아래처럼 환경변수도 지정합니다.
+
 Docker Compose는 저장소 루트의 `.env`를 읽지만, Backend를 직접 실행하거나 테스트할 때는 현재 작업 폴더인 `apps/backend`의 `.env`를 읽습니다. 로컬 테스트에서 Compose와 같은 DB 계정을 사용하려면 저장소 루트에서 아래 명령으로 환경 파일을 복사합니다. 이미 `apps/backend/.env`가 있다면 덮어쓰지 말고 두 파일의 DB 설정이 같은지 확인하세요. 두 `.env` 파일은 Git에 올리지 않습니다.
 
 ```powershell
@@ -227,6 +229,8 @@ Windows PowerShell에서 시간대 데이터 오류가 발생한다면 `apps/bac
 
 ```powershell
 Set-Location "C:\path\to\AI_Healthcare_Final_Guide_template\apps\backend"
+$env:DB_HOST = "127.0.0.1"
+$env:PGDATABASE = "postgres"
 uv run --with tzdata python -m pytest -x -vv --tb=short
 ```
 
@@ -247,13 +251,14 @@ Set-Location "../.."
 
 ```powershell
 Set-Location "apps/frontend"
-npm.cmd exec -- tsc --noEmit -p tsconfig.json
+npm.cmd run typecheck
 npm.cmd run lint
+npm.cmd exec -- prettier --check "src/**/*.{ts,tsx,css,md}"
 npm.cmd run build
 Set-Location "../.."
 ```
 
-저장소의 GitHub Actions는 변경된 앱에 따라 검사합니다. Backend와 AI는 Ruff 검사·포맷 확인을 하고, Backend는 PostgreSQL을 사용하는 Pytest를 실행합니다. Frontend는 ESLint와 Prettier 검사를 실행합니다.
+저장소의 GitHub Actions는 변경된 앱에 따라 검사합니다. Backend와 AI는 Ruff 검사·포맷 확인을 하고, Backend는 PostgreSQL을 사용하는 Pytest를 실행합니다. Frontend는 TypeScript 검사, ESLint, Prettier, 프로덕션 빌드를 실행합니다.
 
 ---
 
